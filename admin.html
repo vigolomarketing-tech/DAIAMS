@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel de administración | Daiams Muebles</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+body{background:var(--navy);color:#fff;min-height:100vh;padding:2rem 0}
+.panel{background:#fff;color:var(--ink);border-radius:var(--r);padding:1.6rem;margin-top:1.6rem}
+.panel h2{font-size:1.3rem;margin-bottom:.6rem}
+.fila{display:grid;grid-template-columns:1fr 170px 90px;gap:1rem;align-items:center;padding:1rem 0;border-bottom:1px solid var(--line)}
+.fila:last-of-type{border:0}
+.fila small{color:var(--mute);display:block}
+.sw{display:flex;gap:.5rem;align-items:center;font-size:.85rem}
+.sw input{width:22px;min-height:22px;accent-color:var(--navy)}
+.foto{display:grid;grid-template-columns:120px 1fr;gap:1rem;align-items:center;padding:1rem 0;border-bottom:1px solid var(--line)}
+.foto:last-of-type{border:0}
+.foto img{width:120px;height:80px;object-fit:cover;border-radius:14px;background:var(--paper)}
+.foto input{font-size:.9rem;padding:.5rem;min-height:44px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.ok{color:var(--wa);font-weight:600;min-height:1.5rem}
+@media(max-width:640px){.fila{grid-template-columns:1fr 1fr}.fila>div:first-child{grid-column:1/-1}.foto{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap" style="max-width:820px">
+  <div class="top"><div><span class="eyebrow">Panel de administración · Demo</span><h1 style="font-size:2rem;margin-top:.6rem">Editá tus precios y fotos</h1></div><a class="btn btn-ghost" href="index.html">Ver la web</a></div>
+
+  <div class="panel">
+    <h2>Camas del catálogo</h2>
+    <div id="filas"></div>
+  </div>
+  <div class="panel">
+    <h2>Otros modelos</h2>
+    <div id="filasOtros"></div>
+  </div>
+  <div class="panel">
+    <h2>Fotos reales</h2>
+    <div id="fotos"></div>
+    <p class="note">Elegí una foto del celular o la compu y reemplaza a la actual.</p>
+  </div>
+  <div class="panel">
+    <div class="top"><button class="btn btn-gold" id="guardar">Guardar cambios</button><span class="ok" id="ok"></span></div>
+    <p class="note" style="margin-top:1rem">Demo: los cambios se guardan en este navegador. En la versión entregada, el panel guarda en una base de datos con usuario y contraseña, para que los cambios los vea todo el mundo.</p>
+  </div>
+</div>
+<script src="js/data.js"></script>
+<script>
+const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { return {}; } };
+const o = leer("dm_admin"), fo = leer("dm_fotos");
+const fila = (p, sub) => { const x = o[p.id] || {}; return `<div class="fila" data-id="${p.id}">
+<div><b>${p.nombre || p.titulo}</b><small>${sub}</small></div>
+<label>Precio ($)<input type="number" min="0" step="1000" value="${x.precio ?? p.precio}"></label>
+<label class="sw"><input type="checkbox" ${x.activo === false ? "" : "checked"}>Visible</label></div>`; };
+document.getElementById("filas").innerHTML = CONFIG.productos.map((p) => fila(p, p.subtitulo)).join("");
+document.getElementById("filasOtros").innerHTML = CONFIG.otros.map((p) => fila(p, p.detalle)).join("");
+document.getElementById("fotos").innerHTML = CONFIG.fotos.map((f, i) => `<div class="foto" data-i="${i}">
+<img src="${fo[i] || f.src}" alt="${f.alt}"><label>${f.titulo}<input type="file" accept="image/*"></label></div>`).join("");
+
+// Achica la foto elegida (máx. 900 px) para que entre en el navegador
+document.querySelectorAll(".foto input").forEach((inp) => inp.addEventListener("change", () => {
+  const file = inp.files[0]; if (!file) return;
+  const img = new Image(), row = inp.closest(".foto");
+  img.onload = () => {
+    const k = Math.min(1, 900 / img.width), c = document.createElement("canvas");
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL("image/jpeg", 0.82);
+    row.querySelector("img").src = data; row.dataset.nueva = data;
+  };
+  img.src = URL.createObjectURL(file);
+}));
+
+document.getElementById("guardar").onclick = () => {
+  const n = {};
+  document.querySelectorAll(".fila").forEach((r) => { n[r.dataset.id] = { precio: +r.querySelector("input[type=number]").value, activo: r.querySelector("input[type=checkbox]").checked }; });
+  const f = { ...fo };
+  document.querySelectorAll(".foto").forEach((r) => { if (r.dataset.nueva) f[r.dataset.i] = r.dataset.nueva; });
+  try {
+    localStorage.setItem("dm_admin", JSON.stringify(n));
+    localStorage.setItem("dm_fotos", JSON.stringify(f));
+    document.getElementById("ok").textContent = "¡Listo! Ya se ven en la web.";
+  } catch (e) { document.getElementById("ok").textContent = "Las fotos son muy pesadas. Probá con menos fotos a la vez."; }
+};
+</script>
+</body>
+</html>
